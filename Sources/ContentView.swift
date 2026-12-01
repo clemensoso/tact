@@ -10,7 +10,7 @@ final class LaunchState: ObservableObject {
         showingIntro = false
         if CommandLine.arguments.contains("--onboarding-preview") { SetupFlow.shared.start(.preview) }
         else if CommandLine.arguments.contains("--onboarding") { SetupFlow.shared.start(.live) }
-        else { SetupFlow.shared.startIfNeeded() }
+        else { await SetupFlow.shared.startIfNeeded() }
     }
 }
 
@@ -38,7 +38,7 @@ struct ContentView: View {
                 }.padding(40)
             } else { MainView(replayIntro: { launch.showingIntro = true }) }
         }
-        .frame(width: 380, height: 580)
+        .frame(width: 420, height: 680)
         .background(TactTheme.canvas).foregroundStyle(TactTheme.ink).preferredColorScheme(.dark)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: launch.showingIntro)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: setup.isPresented)
@@ -85,7 +85,7 @@ struct MainView: View {
             }
             Spacer(minLength: 12)
             TactMark()
-            Text("tact").font(.system(size: 32, weight: .semibold, design: .rounded)).tracking(-1.5).padding(.top, 12)
+            Text("tact").font(.system(size: 40, weight: .semibold, design: .rounded)).tracking(-1.5).padding(.top, 12)
             Spacer(minLength: 24)
             VStack(spacing: 18) {
                 HStack {
@@ -107,22 +107,22 @@ struct MainView: View {
                     Spacer()
                     Toggle("Browser", isOn: $browser).labelsHidden().toggleStyle(.switch).tint(TactTheme.orange)
                 }
-            }.font(.system(size: 14)).padding(20)
+            }.font(.system(size: 17)).padding(20)
                 .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 22))
             Spacer(minLength: 18)
             if viewState.mouseMessageVisible || !push.message.isEmpty {
-                Text(viewState.mouseMessageVisible ? haptics.status : push.message).font(.system(size: 11)).foregroundStyle(TactTheme.muted)
+                Text(viewState.mouseMessageVisible ? haptics.status : push.message).font(.system(size: 15)).foregroundStyle(TactTheme.muted)
                     .multilineTextAlignment(.center).lineLimit(3).help(push.message).padding(.bottom, 10)
             }
             if push.needsSettings {
                 Button("Open notification settings ↗") { SettingsPage.notifications.open() }
-                    .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(TactTheme.orange).padding(.bottom, 12)
+                    .buttonStyle(.plain).font(.system(size: 15)).foregroundStyle(TactTheme.orange).padding(.bottom, 12)
             }
             Button(push.isRunning ? "Sending…" : "Try Push") { push.send() }
                 .buttonStyle(TactButtonStyle(prominent: true)).disabled(push.isRunning)
             // Testing a banner remains possible with haptics switched off.
             if !enabled {
-                Text("Notification haptics are off.").font(.system(size: 10)).foregroundStyle(TactTheme.muted).padding(.top, 8)
+                Text("Notification haptics are off.").font(.system(size: 14)).foregroundStyle(TactTheme.muted).padding(.top, 8)
             }
         }
         .padding(28)

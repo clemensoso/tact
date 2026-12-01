@@ -9,11 +9,17 @@ final class HapticEngine: ObservableObject {
     private var busy = false
     private var nextAllowed: TimeInterval = 0
 
-    func playPattern(_ pattern: String) {
-        guard let selected = HapticPattern(rawValue: pattern) else { return }
+    func playPattern(_ pattern: String, completion: ((Result<Void, Error>) -> Void)? = nil) {
+        guard let selected = HapticPattern(rawValue: pattern) else {
+            completion?(.failure(HIDPPFailure.message("Unknown pattern."))); return
+        }
         lock.lock()
         let now = ProcessInfo.processInfo.systemUptime
-        guard !busy, now >= nextAllowed else { lock.unlock(); return }
+        guard !busy, now >= nextAllowed else {
+            lock.unlock()
+            DispatchQueue.main.async { completion?(.failure(HIDPPFailure.message("Mouse is busy. Try again."))) }
+            return
+        }
         busy = true
         lock.unlock()
         worker.async {
@@ -30,9 +36,26 @@ final class HapticEngine: ObservableObject {
                 let haptics = try MX4Haptics(transport: device)
                 try PatternPlayback.play(selected, haptics: haptics)
                 self.update("\(selected.title) acknowledged by your mouse.")
+                DispatchQueue.main.async { completion?(.success(())) }
             } catch {
                 self.update(error.localizedDescription)
+                DispatchQueue.main.async { completion?(.failure(error)) }
             }
+        }
+    }
+    func inspect(completion: @escaping (MouseConnectionReport) -> Void) {
+        worker.async {
+            let report: MouseConnectionReport
+            do {
+                let device = try HIDPPDevice()
+                _ = try MX4Haptics(transport: device) // ROOT discovery only; no waveform.
+                report = .init(state: .ready, detail: "MX Master 4 is ready.")
+            } catch let error as MouseConnectionError {
+                report = error.report
+            } catch {
+                report = .init(state: .communicationFailed, detail: error.localizedDescription)
+            }
+            DispatchQueue.main.async { completion(report) }
         }
     }
     private func update(_ value: String) {

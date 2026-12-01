@@ -70,11 +70,39 @@ environment; no log-based conclusion or hidden permission reset is claimed.
 The new window detector is compiled and simulated; its actual reaction to the
 user's banner and the complete vibration path still require physical acceptance.
 
+## 1.5 access diagnosis and guided setup
+
+The user reported that the diagnostics panel says **Mouse access: Needs access**.
+That is evidence of missing macOS access in the running process, not proof that
+Bluetooth is disconnected. This revision surfaces that state before device
+selection and makes the exact app build available via Show in Finder.
+
+The strict HID filter also required vendor page and report 0x11 on one element.
+The pinned CommandBloom reference instead checks their presence independently.
+That condition is now fixed and tested with separated descriptor facts. This
+is a source-level correction, not a physical capture of this user's descriptor.
+Attempts to inspect the live hardware registry in the execution environment
+were unavailable; no real discovery success is claimed from those attempts.
+
+Setup now requires a granted access check, a read-only haptics feature discovery,
+a successful tap command and the user's physical confirmation. A simulated ACK
+cannot mark setup physically confirmed. Permission revocation before completion
+or on later startup reopens the access-repair step. Preview never touches OS
+permissions, sends hardware signals or restarts the app.
+
+The new setup and relaxed device matching need validation on the user's actual
+mouse. The tests cover denied access vs absent device, split descriptor facts,
+known product variants, unsupported transports, multiple physical mice, missing
+registry IDs, no pulse during inspection, failed taps, user confirmation,
+completion gating and permission repair. They do not prove physical detection.
+
 ## Acceptance checks
 
 1. Quit the old app and launch `tact.app`. Check permissions for bundle
    identifier `com.clemensoso.tact`; restart if macOS requires it. Confirm the
-   brief orange intro and the first-launch assistant.
+   brief orange intro and the first-launch assistant. Use Show app and grant
+   Input Monitoring before continuing. Check that missing access cannot be
+   skipped, then verify the read-only connection check and confirm the felt tap.
 2. Test each pattern with the play button: Single one, Double two, Triple three,
    Heartbeat two pairs. Compare with the visual pulse marks. Record firmware,
    exact app status, perceived count and any busy/timeout response.

@@ -35,7 +35,7 @@ struct PermissionsView: View {
                 Spacer()
                 Button("Copy diagnostics") {
                     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-                    let text = "tact \(version)\nBundle: \(Bundle.main.bundleIdentifier ?? "?")\nNotifications: \(model.notifications.rawValue)\nInput Monitoring: \(model.mouse)\nAccessibility: \(model.accessibility)\n\(push.diagnostics)\nObserver: \(NotificationWatcher.shared.status)\nLast banner source: \(NotificationWatcher.shared.lastSource)\nWindow shapes: \(NotificationWatcher.shared.lastWindowSummary)\nMouse: \(HapticEngine.shared.status)"
+                    let text = "tact \(version)\nBundle: \(Bundle.main.bundleIdentifier ?? "?")\nNotifications: \(model.notifications.rawValue)\nInput Monitoring: \(model.mouse)\nAccessibility: \(model.accessibility)\n\(push.diagnostics)\nObserver: \(NotificationWatcher.shared.status)\nLast banner source: \(NotificationWatcher.shared.lastSource)\nWindow shapes: \(NotificationWatcher.shared.lastWindowSummary)\nSetup connection: \(SetupFlow.shared.mouseReport.state)\nSetup detail: \(SetupFlow.shared.mouseReport.detail)\nMouse: \(HapticEngine.shared.status)"
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(text, forType: .string)
                 }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(TactTheme.muted)
@@ -48,8 +48,8 @@ struct PermissionsView: View {
     private func row(_ title: String, status: String, page: SettingsPage) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 13, weight: .medium))
-                Text(status).font(.system(size: 11)).foregroundStyle(TactTheme.muted)
+                Text(title).font(.system(size: 17, weight: .medium))
+                Text(status).font(.system(size: 15)).foregroundStyle(TactTheme.muted)
             }
             Spacer()
             Button("Open ↗") { page.open() }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(TactTheme.orange)

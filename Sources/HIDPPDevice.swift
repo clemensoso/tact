@@ -20,27 +20,31 @@ final class HIDPPDevice: HIDPPTransport {
 
     init() throws {
         manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-        IOHIDManagerSetDeviceMatching(manager, [
-            kIOHIDVendorIDKey: 0x046D, kIOHIDProductIDKey: 0xB042
-        ] as CFDictionary)
-        // Enumeration alone; open only the selected vendor-capable interface.
+        IOHIDManagerSetDeviceMatching(manager, [kIOHIDVendorIDKey: 0x046D] as CFDictionary)
         let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> ?? []
-        let candidates = devices.filter { candidate in
-            let transport = IOHIDDeviceGetProperty(candidate, kIOHIDTransportKey as CFString) as? String ?? ""
+        var byID: [UInt64: IOHIDDevice] = [:]
+        let descriptions = devices.map { candidate -> HIDInterfaceDescriptor in
+            var id: UInt64 = 0
+            _ = IORegistryEntryGetRegistryEntryID(IOHIDDeviceGetService(candidate), &id)
+            byID[id] = candidate
+            func number(_ key: String) -> Int { (IOHIDDeviceGetProperty(candidate, key as CFString) as? NSNumber)?.intValue ?? 0 }
+            func string(_ key: String) -> String { IOHIDDeviceGetProperty(candidate, key as CFString) as? String ?? "" }
             let elements = IOHIDDeviceCopyMatchingElements(candidate, nil, 0) as? [IOHIDElement] ?? []
-            return transport.lowercased().contains("bluetooth") && elements.contains {
-                IOHIDElementGetReportID($0) == 0x11 && IOHIDElementGetUsagePage($0) >= 0xFF00
-            }
+            return HIDInterfaceDescriptor(id: id, vendor: number(kIOHIDVendorIDKey), product: number(kIOHIDProductIDKey),
+                name: string(kIOHIDProductKey), transport: string(kIOHIDTransportKey), location: number(kIOHIDLocationIDKey),
+                primaryUsagePage: number(kIOHIDPrimaryUsagePageKey),
+                usagePages: Set(elements.map { Int(IOHIDElementGetUsagePage($0)) }),
+                reportIDs: Set(elements.map { Int(IOHIDElementGetReportID($0)) }),
+                maxOutput: number(kIOHIDMaxOutputReportSizeKey))
         }
-        guard candidates.count == 1, let selected = candidates.first else {
-            throw HIDPPFailure.message(candidates.count > 1
-                ? "Multiple MX Master 4 HID interfaces found; connect only one mouse."
-                : "No Bluetooth MX Master 4 HID++ interface. Check connection and Input Monitoring permission.")
-        }
+        let access: MouseAccess = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted ? .granted : .missing
+        let selection = MouseSelection.select(descriptions, access: access)
+        guard let id = selection.id, let selected = byID[id] else { throw MouseConnectionError(report: selection.report) }
         device = selected
         let result = IOHIDDeviceOpen(selected, IOOptionBits(kIOHIDOptionsTypeNone))
         guard result == kIOReturnSuccess else {
-            throw HIDPPFailure.message("Cannot open MX Master 4 (IOKit \(result)). Check Input Monitoring permission.")
+            throw MouseConnectionError(report: .init(state: access == .missing || result == kIOReturnNotPermitted ? .needsAccess : .communicationFailed,
+                                                    detail: "Cannot open mouse (IOKit \(result)). Check Input Monitoring and restart tact."))
         }
         isOpen = true
         IOHIDDeviceRegisterInputReportCallback(selected, buffer.pointer, 4096, { context, result, _, _, reportID, bytes, length in

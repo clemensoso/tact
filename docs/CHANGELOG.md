@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.0
+
+- Rebuilt setup with 43-point headings, readable copy, large primary/secondary
+  buttons and a simple app-file row. Mouse access is now the first required step.
+- Added read-only HID++ probing before the tap test and explicit confirmation of
+  perceived vibration. Missing access, missing device, unsupported transport and
+  handshake failure are separate states. Incomplete setup is not saved as done.
+- Added Show app, Open Input Monitoring, Check access and Restart tact actions.
+  Revoked access reopens setup on startup and prevents final completion.
+- Corrected device filtering: vendor-page and report-ID presence are independent
+  descriptor facts, as in the pinned native reference, rather than a requirement
+  on one element. Exact known PID or an MX4 product name identifies the model;
+  ROOT feature discovery still verifies haptics before the test pulse.
+- Multiple collections merge only with a shared non-zero location identifier;
+  different/unknown physical mice are not guessed. Device access stays
+  non-exclusive and normal discovery sends no waveform or configuration write.
+- Added selection and setup tests for access denial, descriptor variants, blocked
+  advancement, failed taps, ACK-versus-feeling confirmation and revocation.
+
+
 ## 1.4.0
 
 - Reduced the main window to a softer five-bar mark, one small control group and

@@ -28,8 +28,8 @@ struct TactButtonStyle: ButtonStyle {
     var prominent = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.system(size: 12, weight: .semibold))
-            .padding(.horizontal, 15).padding(.vertical, 11)
+        configuration.label.font(.system(size: 17, weight: .medium))
+            .padding(.horizontal, 18).padding(.vertical, prominent ? 18 : 13)
             .foregroundStyle(prominent ? .black : TactTheme.ink)
             .frame(maxWidth: prominent ? .infinity : nil)
             .background(prominent ? TactTheme.orange : Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))

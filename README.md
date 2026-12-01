@@ -42,14 +42,36 @@ respects macOS Reduce Motion.
 The setup assistant requests permissions one at
 a time and shows their actual status:
 
-1. **Notifications** — to send tact's own Try Push banner.
-2. **Input Monitoring** — to communicate with your mouse over HID.
-3. **Accessibility** — an optional helper for noticing banner changes sooner.
-4. **Test mouse** — check that one short tap is felt.
+1. **Mouse access** — open Input Monitoring and enable the current tact app.
+2. **Connection** — check the real HID interface and discover the haptics feature.
+3. **One tap** — send a tap, then confirm **Yes, I felt it**.
+4. **Notifications** — allow the Try Push banner, or do this later.
+5. **Accessibility helper** — optional; banner detection works independently.
 
-Each screen explains one permission before you press its Allow button. If macOS
-already remembers a choice, use **Open settings** to change it. Permission errors
-are shown instead of silently ignored. You can go Back or choose Maybe later.
+The wizard uses large type, short instructions and full-width buttons. Required
+mouse access and a physically confirmed test cannot be skipped to claim success.
+**Set up later** leaves setup incomplete, so the next launch offers it again.
+
+<p align="center"><img src="docs/assets/setup.png" alt="The guided tact setup in preview mode: large type, exact app shortcut and access repair buttons" width="420"></p>
+
+### When Mouse access says Needs access
+
+This means macOS has not granted tact access; it does not mean the mouse is
+necessarily disconnected. The wizard routes to a dedicated repair screen:
+
+1. Press **Show** next to `tact.app` to reveal the exact running build.
+2. Press **Open Input Monitoring**. Enable tact; add it with **+** if missing.
+   If an old tact entry is already on but access is still denied, remove that
+   entry and add the freshly built app shown by the wizard.
+3. Press **Check access**, then **Continue** when allowed. If macOS requires
+   restarting, use **Restart tact** to reopen this same build in setup.
+4. The next screen checks Bluetooth and read-only HID++ feature discovery before
+   offering **Try a tap**. Only **Yes, I felt it** confirms the physical result.
+
+Missing permission, missing mouse, Bolt/USB transport, unavailable HID interface,
+ambiguous devices and protocol failure now have separate states/actions. The
+app checks permission again on later launches and reopens the repair step if it
+has been revoked. It also checks again before marking setup complete.
 
 The app's identifier remains `com.clemensoso.tact`. Updating this version does
 not deliberately reset permissions. Earlier identities need their own grants.
@@ -65,7 +87,7 @@ Open the **⋯** menu:
 - **Run setup again** checks real rights and requests missing ones. Already
   granted rights stay granted; macOS decides whether to display a system dialog.
 - **Preview onboarding…** lets you walk through every screen and switch between
-  missing/allowed states without requesting or resetting OS permissions. The
+  missing/allowed and mouse-connection states without requesting or resetting OS permissions. The
   mouse-test button is also simulated. This needs no admin rights.
 - **Replay intro** replays the animated wordmark.
 
@@ -177,6 +199,7 @@ recorded. No account, telemetry, Python or Logitech Smart Action is needed.
 ./scripts/test-push.sh
 ./scripts/test-setup.sh
 ./scripts/test-banners.sh
+./scripts/test-mouse.sh
 ./scripts/build.sh
 ARCH=x86_64 ./scripts/build.sh
 ```
