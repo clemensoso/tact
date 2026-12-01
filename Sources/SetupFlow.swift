@@ -12,7 +12,7 @@ enum PermissionState { case unknown, allowed, missing }
 @MainActor
 protocol PermissionClient {
     func state(for step: SetupStep) async -> PermissionState
-    func request(for step: SetupStep) async
+    func request(for step: SetupStep) async throws
 }
 
 @MainActor
@@ -21,17 +21,16 @@ struct MacPermissionClient: PermissionClient {
         switch step {
         case .notifications:
             let settings = await UNUserNotificationCenter.current().notificationSettings()
-            return (settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional)
-                && settings.alertSetting == .enabled ? .allowed : .missing
+            return settings.authorizationStatus == .authorized && settings.alertSetting == .enabled ? .allowed : .missing
         case .inputMonitoring: return IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted ? .allowed : .missing
         case .accessibility: return AXIsProcessTrusted() ? .allowed : .missing
         default: return .unknown
         }
     }
-    func request(for step: SetupStep) async {
+    func request(for step: SetupStep) async throws {
         switch step {
         case .notifications:
-            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         case .inputMonitoring: _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
         case .accessibility:
             let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
@@ -49,6 +48,7 @@ final class SetupFlow: ObservableObject {
     @Published private(set) var mode: SetupMode = .live
     @Published private(set) var permission: PermissionState = .unknown
     @Published private(set) var isChecking = false
+    @Published private(set) var errorMessage: String?
     private let client: PermissionClient
     private let defaults: UserDefaults
     private let completionKey = "tact.setup.completed.v1"
@@ -63,7 +63,7 @@ final class SetupFlow: ObservableObject {
     func start(_ mode: SetupMode) {
         generation += 1
         self.mode = mode; step = .welcome; permission = .unknown
-        isPresented = true; isChecking = false
+        isPresented = true; isChecking = false; errorMessage = nil
     }
     func next() async {
         guard !isChecking else { return }
@@ -71,7 +71,7 @@ final class SetupFlow: ObservableObject {
         generation += 1
         step = SetupStep(rawValue: step.rawValue + 1)!
         permission = .unknown
-        await check(request: true)
+        await check()
     }
     func check(request: Bool = false) async {
         guard !isChecking else { return }
@@ -82,14 +82,38 @@ final class SetupFlow: ObservableObject {
             return
         }
         let token = generation, checkedStep = step
-        isChecking = true
+        isChecking = true; errorMessage = nil
         var state = await client.state(for: checkedStep)
         if state != .allowed && request {
-            await client.request(for: checkedStep)
+            do { try await client.request(for: checkedStep) }
+            catch {
+                guard token == generation else { return }
+                errorMessage = error.localizedDescription
+            }
             state = await client.state(for: checkedStep)
         }
         guard token == generation else { return }
         permission = state; isChecking = false
+    }
+    func grantAndContinue() async {
+        if permission != .allowed { await check(request: true) }
+        if permission == .allowed { await next() }
+    }
+    func back() async {
+        guard !isChecking, step.rawValue > 0 else { return }
+        generation += 1
+        step = SetupStep(rawValue: step.rawValue - 1)!
+        permission = .unknown; errorMessage = nil
+        await check()
+    }
+    func openSettings() {
+        guard mode == .live else { return }
+        switch step {
+        case .notifications: SettingsPage.notifications.open()
+        case .inputMonitoring: SettingsPage.inputMonitoring.open()
+        case .accessibility: SettingsPage.accessibility.open()
+        default: break
+        }
     }
     func simulateMissingPermission() {
         guard mode == .preview else { return }

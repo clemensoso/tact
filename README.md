@@ -44,11 +44,15 @@ a time and shows their actual status:
 
 1. **Notifications** — to send tact's own Try Push banner.
 2. **Input Monitoring** — to communicate with your mouse over HID.
-3. **Accessibility** — to observe Notification Center banner windows.
+3. **Accessibility** — an optional helper for noticing banner changes sooner.
 4. **Test mouse** — check that one short tap is felt.
 
-The app's identifier is now `com.clemensoso.tact`. macOS treats it as a new app
-for permissions, so grant tact access even if you granted the old build access.
+Each screen explains one permission before you press its Allow button. If macOS
+already remembers a choice, use **Open settings** to change it. Permission errors
+are shown instead of silently ignored. You can go Back or choose Maybe later.
+
+The app's identifier remains `com.clemensoso.tact`. Updating this version does
+not deliberately reset permissions. Earlier identities need their own grants.
 Some permission changes require quitting and reopening tact. If no prompt
 appears, add `tact.app` with **+** in System Settings → Privacy & Security;
 notification delivery is configured in System Settings → Notifications.
@@ -80,7 +84,7 @@ permissions for tact in macOS, then repeat real setup.
 
 ## Patterns that match their timelines
 
-All displayed marks and playback schedules use the same Swift pattern catalog:
+The pattern picker and playback use one Swift catalog:
 
 | Pattern | Short pulses | Pulse starts |
 | --- | --- | --- |
@@ -102,16 +106,41 @@ dropped. The new physical feel still needs verification on your mouse/firmware.
 
 ## Try Push
 
-Enable Notifications, choose a pattern and press **Try Push**. tact schedules a
-real local macOS banner about two seconds later, including in the foreground.
-It does not directly fire the motor. The normal Accessibility observer must
-notice the banner before haptics play.
+Press **Try Push** to send a real local macOS notification two seconds later.
+The foreground notification delegate is installed on every test, and the app
+requests authorization before scheduling. Already saved choices do not trigger
+a fresh system dialog; [Apple documents this behavior](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/requestauthorization(options:completionhandler:)).
 
-The test reports whether any Notification Center activity appeared during its
-window. That is not proof of vibration or perfect attribution: another banner
-can satisfy the check. Focus, disabled banners, macOS changes and reused banner
-windows can suppress detection. Opening Notification Center can cause false
-positives. Remote APNs/web-push delivery is not tested by this local test.
+The result distinguishes:
+
+- notification permission blocked or banners disabled;
+- a scheduled request that is still pending;
+- macOS delivery / a foreground delivery callback;
+- actual visible-banner detection, which triggers the mouse independently.
+
+The test does **not** call the haptic engine. You can send a test even with the
+Notifications toggle off; tact makes clear that haptics are disabled in that
+case. Focus and banner settings remain controlled by macOS.
+
+### Banner appears, but no vibration?
+
+First use the small play button to test your mouse. Then open **⋯ → Permissions
+& diagnostics…**. This shows real notification, mouse and optional Accessibility
+states, links to the relevant Settings pages and **Copy diagnostics**. The report
+includes the last test's permission, delivery, observer and mouse statuses; it
+contains no notification text or device serial number.
+
+Earlier versions relied solely on AX window-created events. macOS can reuse a
+banner window and omit that event. tact now also tracks visible Notification
+Center banner windows every ~350 ms using only owner process identity, window ID, dimensions
+and opacity. An optional AX event speeds up the same check. No screenshot,
+notification text, private notification database or system log stream is read.
+
+Detection is still a heuristic, not a universal subscription API: large expanded
+notifications, continuously replaced banners with identical window IDs, or a
+future macOS window layout can be missed. The full Notification Center panel
+is excluded by size. Opening a banner-sized system window could still produce
+a false positive. Physical acceptance on your Mac remains necessary.
 
 ## Browser
 
@@ -138,7 +167,7 @@ reporting. Options+ can stay running, but simultaneous operation and every
 firmware combination are not guaranteed. No typing or notification contents are
 recorded. No account, telemetry, Python or Logitech Smart Action is needed.
 
-[What changed in 1.3.0](docs/CHANGELOG.md)
+[What changed](docs/CHANGELOG.md)
 
 ## Development
 
@@ -147,6 +176,7 @@ recorded. No account, telemetry, Python or Logitech Smart Action is needed.
 ./scripts/test-bridge.sh
 ./scripts/test-push.sh
 ./scripts/test-setup.sh
+./scripts/test-banners.sh
 ./scripts/build.sh
 ARCH=x86_64 ./scripts/build.sh
 ```

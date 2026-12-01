@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.4.0
+
+- Reduced the main window to a softer five-bar mark, one small control group and
+  a full-width Try Push action. Shared organic vector geometry drives icon,
+  browser artwork and the breathing intro.
+- Added visible-window banner detection alongside the optional AX hint. Reused
+  window IDs are detected when they disappear and return; steady windows do not
+  retrigger. This addresses the confirmed case where banners and direct mouse
+  previews worked but the original AX-only detector did not.
+- Try Push now distinguishes actual macOS delivery from pending/missing requests
+  and banner detection. It reattaches the foreground delegate on every test and
+  never synthesizes a successful haptic result.
+- Permission request errors are surfaced, with Settings shortcuts and a compact
+  diagnostics panel. Setup asks from an explicit Allow action, supports Back and
+  respects saved macOS decisions. The bundle identifier stays unchanged.
+- Added tests for reused/steady/hidden windows, full-panel exclusion, delivery
+  states, error codes, saved denials and setup errors.
+
+
 ## 1.3.0
 
 - Reduced main window to notifications, browser and a mouse test; stronger orange.

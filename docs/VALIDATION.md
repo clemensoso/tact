@@ -22,7 +22,7 @@ static intro. Booting does not itself send a mouse pulse.
   with a fake haptic sink. They do not control a browser or mouse.
 - Notification tests use a fake notification client for first-use authorization,
   denial, banner settings, duplicate tests, schedule failure, stale/missing and
-  observed AX activity. No real notification permission is requested.
+  observed AX activity and actual delivery states. No real notification permission is requested.
 - Onboarding tests cover first launch, completion, replay, granted-rights checks,
   sequential requests, simulated missing/allowed states and isolation of preview
   mode from the real permission client/completion flag.
@@ -47,9 +47,32 @@ perceived vibration. The firmware/actuator can still impose its own durations,
 strength or busy response. No configuration writes or automatic trigger retry
 are used to mask failures.
 
+## 1.4 banner diagnosis
+
+The user confirmed that a real Try Push banner appears and the direct mouse
+preview vibrates. This isolates the reported failure to the old AX-only banner
+observer, rather than notification scheduling or the HID connection.
+
+The new monitor samples Notification Center window metadata every ~350 ms and
+uses AX creation only as an optional wakeup hint. Pure tests cover baseline
+suppression, persistent windows, reused IDs after disappearance, another banner
+arriving, wrong owners, hidden windows, full-panel exclusion and stacked events.
+No content, images, database records or unified logs are used. Geometry limits
+(180–620 points wide, 40–320 high) are heuristic and require live verification.
+
+Notification tests now separately check delivered/pending/missing states,
+foreground delegate installation and authorization/scheduling error domain/code.
+An unrelated observer event cannot by itself prove delivery. Real permission
+requests are triggered by the Allow button and are never reset by the app.
+The prior inspector could not read macOS unified logs from this execution
+environment; no log-based conclusion or hidden permission reset is claimed.
+
+The new window detector is compiled and simulated; its actual reaction to the
+user's banner and the complete vibration path still require physical acceptance.
+
 ## Acceptance checks
 
-1. Quit the old app and launch `tact.app`. Grant permissions to the new bundle
+1. Quit the old app and launch `tact.app`. Check permissions for bundle
    identifier `com.clemensoso.tact`; restart if macOS requires it. Confirm the
    brief orange intro and the first-launch assistant.
 2. Test each pattern with the play button: Single one, Double two, Triple three,
