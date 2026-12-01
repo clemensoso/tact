@@ -9,7 +9,7 @@ let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 context.setFillColor(CGColor(red: 0.065, green: 0.075, blue: 0.071, alpha: 1))
 context.fill(CGRect(x: 0, y: 0, width: size, height: size))
-context.setFillColor(CGColor(red: 1, green: 0.55, blue: 0.32, alpha: 1))
+context.setFillColor(CGColor(red: 1, green: 0.353, blue: 0.078, alpha: 1))
 let heights: [CGFloat] = [180, 330, 490, 330, 180]
 for (index, height) in heights.enumerated() {
     let x = CGFloat(258 + index * 106)

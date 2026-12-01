@@ -2,145 +2,174 @@
 
 # tact
 
-**Small signals. A little closer.**
+Small signals. A little closer. Native notification and browser haptics for
+**MX Master 4 on macOS**.
 
-A native macOS companion that brings notifications, clicks and links to your
-MX Master 4. Quiet haptic cues, an interface that stays out of the way, and a
-real notification test you can try in one click.
+<p align="center"><img src="docs/assets/app.png" alt="The tact app: a minimal dark interface with vivid orange, distinct tap patterns and Try Push" width="480"></p>
 
-<p align="center"><img src="docs/assets/app.png" alt="The tact app: dark charcoal interface, orange wave mark, notification patterns and Try Push" width="560"></p>
+## Start here
 
-## What you can feel
-
-- **Notifications.** Choose a pattern for visible macOS notification banners.
-- **Try Push.** Send a real local macOS notification and check the complete
-  banner-to-haptics path. No server, account or remote push service required.
-- **Browser texture.** Add a tap to clicks and hovering over links/buttons,
-  with separate patterns in the browser companion.
-- **Try haptics.** Test the mouse connection directly before testing notifications.
-
-Logi Options+ can stay open. tact uses direct, non-exclusive Bluetooth HID++
-communication and leaves your button mappings, wheel settings and haptic
-intensity alone. No Smart Action, keyboard shortcut, Python or Logitech plugin
-is needed for tact's haptic playback.
-
-## Get started
-
-Requires **macOS 14+**, an **MX Master 4 connected directly over Bluetooth**,
-and Xcode or Apple's Command Line Tools to build. Bolt/USB and MX Master 3/3S
-are not supported.
+Requires macOS 14+, an MX Master 4 connected **directly over Bluetooth**, and
+Xcode / Apple's Command Line Tools. Bolt/USB and MX Master 3/3S are not supported.
 
 ```sh
-git clone https://github.com/clemensoso/HapticMaster.git
-cd HapticMaster
+git clone https://github.com/clemensoso/tact.git
+cd tact
 ./scripts/build.sh
 open "build/tact.app"
 ```
 
-Already have the checkout? Quit the previous app, then run:
+Already have a checkout? Run these commands from inside its folder:
 
 ```sh
-cd ~/HapticMaster
+git remote set-url origin https://github.com/clemensoso/tact.git
 git pull --ff-only
 ./scripts/build.sh
 open "build/tact.app"
 ```
 
-Only one copy of tact / the previous Haptic Master app should be running:
-the browser bridge uses port 3000. You can move `build/tact.app` into
-Applications for everyday use. Builds are ad-hoc signed, not notarized.
+Quit the previous app before launching. Only one live browser bridge can use
+port 3000. You can move `build/tact.app` into Applications. This is an ad-hoc
+signed local build, not a notarized distribution.
 
-### Give tact access
+## First launch
 
-In **System Settings → Privacy & Security**, add `tact.app` using **+** and enable:
+A brief, silent pulse of the tact wordmark leads into setup. The animation
+respects macOS Reduce Motion.
 
-| Permission | What it enables |
-| --- | --- |
-| Input Monitoring | Communicating with the mouse over HID |
-| Accessibility | Observing Notification Center banner windows |
+<p align="center"><img src="docs/assets/intro.gif" alt="The tact wordmark and bars pulsing during startup" width="240"></p>
 
-You can also request these permissions under **Connection & permissions** in
-the app. Quit/reopen tact after granting access. The bundle identifier is kept
-from the earlier native version to preserve continuity; ad-hoc signing changes
-can still require removing and re-adding the app after a rebuild.
+The setup assistant requests permissions one at
+a time and shows their actual status:
 
-### Try your first notification
+1. **Notifications** — to send tact's own Try Push banner.
+2. **Input Monitoring** — to communicate with your mouse over HID.
+3. **Accessibility** — to observe Notification Center banner windows.
+4. **Test mouse** — check that one short tap is felt.
 
-1. Press **Try haptics**. You should feel one tap.
-2. Turn on **Notifications**, select a pattern, then press **Try Push**.
-3. Allow macOS notification permission when prompted. The test schedules a banner
-   for about two seconds later, including when tact is in the foreground.
-4. Check for the banner and the vibration. tact waits for Notification Center
-   activity and reports whether it observed any during the test.
+The app's identifier is now `com.clemensoso.tact`. macOS treats it as a new app
+for permissions, so grant tact access even if you granted the old build access.
+Some permission changes require quitting and reopening tact. If no prompt
+appears, add `tact.app` with **+** in System Settings → Privacy & Security;
+notification delivery is configured in System Settings → Notifications.
+Setup can be deferred and reopened at any time.
 
-Try Push does **not** call the haptic engine itself. A scheduled notification
-is not counted as a successful haptic test. Activity from another notification
-can also fall within the test window; the final physical check is whether you
-felt the intended pattern. Focus mode and disabled banners can suppress it.
-Permission for tact's own notifications is only needed for Try Push; third-party
-notification detection uses Accessibility.
+### Replay setup without reinstalling
 
-## Browser companion
+Open the **⋯** menu:
 
-**Chrome / Edge / Brave:** open `chrome://extensions`, enable Developer Mode,
-choose **Load unpacked**, and select `extension/` from this checkout.
+- **Run setup again** checks real rights and requests missing ones. Already
+  granted rights stay granted; macOS decides whether to display a system dialog.
+- **Preview onboarding…** lets you walk through every screen and switch between
+  missing/allowed states without requesting or resetting OS permissions. The
+  mouse-test button is also simulated. This needs no admin rights.
+- **Replay intro** replays the animated wordmark.
 
-**Firefox:** open `about:debugging` → This Firefox → Load Temporary Add-on →
-select `extension_firefox/manifest.json`. Temporary loading expires at restart;
-no signed Firefox add-on is provided.
-
-Enable Browser in tact, then choose click and hover patterns in the extension.
-The popup checks the local bridge without triggering a vibration. If you used
-an earlier extension, reload it after updating the checkout. Firefox now uses
-a new tact add-on identity: remove the previous temporary add-on and load the
-updated manifest again.
-
-The companion observes interactions on web pages. It sends a pattern name to
-`127.0.0.1:3000`; URLs and page content are not sent to tact. The bridge listens
-on IPv4 loopback only, validates requests and ordinary web origins, and bounds
-incoming work. It is not a paired/authenticated API: other local processes can
-call it. The app drops new haptic patterns while one is already playing.
-
-## Current status
-
-The user has confirmed that the native Swift build now works with their mouse
-after granting permissions. This is one user report, not a full hardware or
-firmware compatibility matrix. Notification/browser end-to-end behavior,
-Options+ coexistence, and reconnection scenarios still need wider physical
-validation. See [validation and test limits](docs/VALIDATION.md).
-
-Notification detection observes Notification Center Accessibility window events;
-it is not a universal macOS notification subscription API. Some banners may be
-missed, and opening Notification Center can cause false positives. Patterns
-are sequences of KNOCK (firmware waveform 12), with best-effort timing.
-
-## Build and contribute
+You can also launch a separate preview from Terminal:
 
 ```sh
-./scripts/test.sh          # protocol / parser checks and extension JavaScript
-./scripts/test-bridge.sh   # real local HTTP with a fake haptic sink
-./scripts/test-push.sh     # notification permission and test-result flow, simulated
-./scripts/build.sh         # app for the current Mac architecture
-ARCH=x86_64 ./scripts/build.sh  # Intel cross-build; same output path
+open -n "build/tact.app" --args --onboarding-preview --skip-intro
 ```
 
-Built with SwiftUI, IOKit and UserNotifications. No third-party runtime packages.
-The source directory retains its historical `HapticMaster/` name; the product,
-app bundle and browser companion are **tact**.
+This separate preview does not start the browser server or notification
+observer. Ordinary setup can be forced at launch with `--onboarding`.
+Reinstalling is unnecessary and does not reliably reset macOS privacy decisions.
+Preview mode simulates tact's screens; it cannot fake Apple's actual permission
+sheets. To inspect those, use a fresh macOS user account or explicitly reset
+permissions for tact in macOS, then repeat real setup.
 
-Report problems or propose changes in [Issues](https://github.com/clemensoso/HapticMaster/issues).
-Include your macOS version, mouse transport and the relevant connection status.
+## Patterns that match their timelines
 
-## Open-source acknowledgments
+All displayed marks and playback schedules use the same Swift pattern catalog:
 
-tact builds on [HapticMaster](https://github.com/weldonfisher/HapticMaster)
-by Chamuka Dilshan, with native HID++ work informed by
+| Pattern | Short pulses | Pulse starts |
+| --- | --- | --- |
+| Single | 1 | 0 ms |
+| Double | 2 | 0, 240 ms |
+| Triple | 3 | 0, 240, 480 ms |
+| Heartbeat | 4, in two pairs | 0, 140, 620, 760 ms |
+
+Each pulse uses **SHARP_COLLISION (waveform 2)**, the short collision effect
+identified in the open-source MX4 references. The earlier KNOCK-based
+implementation used a composite firmware effect; it could sound/feel like
+multiple taps even for Single. The old Pulse and rapid-fire novelty patterns
+have been removed. Unsupported old browser selections normalize to Single.
+
+Pulse timing uses monotonic deadlines, so HID reply latency is not added to
+every gap. If a reply is too late, the pattern stops with an error instead of
+compressing remaining taps into a burst. Incoming patterns during playback are
+dropped. The new physical feel still needs verification on your mouse/firmware.
+
+## Try Push
+
+Enable Notifications, choose a pattern and press **Try Push**. tact schedules a
+real local macOS banner about two seconds later, including in the foreground.
+It does not directly fire the motor. The normal Accessibility observer must
+notice the banner before haptics play.
+
+The test reports whether any Notification Center activity appeared during its
+window. That is not proof of vibration or perfect attribution: another banner
+can satisfy the check. Focus, disabled banners, macOS changes and reused banner
+windows can suppress detection. Opening Notification Center can cause false
+positives. Remote APNs/web-push delivery is not tested by this local test.
+
+## Browser
+
+The build prepares both companions from one shared source:
+
+- **Chrome / Edge / Brave:** `chrome://extensions` → Developer Mode → Load
+  unpacked → select `build/extensions/chrome/`.
+- **Firefox:** `about:debugging` → This Firefox → Load Temporary Add-on → select
+  `build/extensions/firefox/manifest.json`. Temporary loading expires at restart.
+
+Replace/reload earlier companions after updating. Configure click/hover patterns
+in the popup. There is no signed Firefox add-on. ZIP packages are generated at
+`build/tact-chrome.zip` and `build/tact-firefox.zip`.
+
+The companion sends only pattern names to IPv4 loopback `127.0.0.1:3000`; page
+content/URLs are not sent. The bounded bridge validates requests and rejects
+ordinary web origins. It is not a paired API; other local processes can call it.
+
+## Options+ and privacy
+
+tact opens HID non-exclusively and writes only waveform playback commands. It
+does not change intensity, button mappings, wheel settings or Sense Panel
+reporting. Options+ can stay running, but simultaneous operation and every
+firmware combination are not guaranteed. No typing or notification contents are
+recorded. No account, telemetry, Python or Logitech Smart Action is needed.
+
+[What changed in 1.3.0](docs/CHANGELOG.md)
+
+## Development
+
+```sh
+./scripts/test.sh
+./scripts/test-bridge.sh
+./scripts/test-push.sh
+./scripts/test-setup.sh
+./scripts/build.sh
+ARCH=x86_64 ./scripts/build.sh
+```
+
+- `Sources/` — SwiftUI app, onboarding, notifications, HID++ and browser bridge.
+- `Browser/Shared/` — one implementation for both browser companions.
+- `Browser/Chrome/`, `Browser/Firefox/` — platform manifests only.
+- `Brand/` — tact artwork; `scripts/` — builds and checks; `Tests/` — simulated tests.
+
+See [validation and physical test limits](docs/VALIDATION.md) and
+[protocol research](docs/RESEARCH.md). Report problems in
+[Issues](https://github.com/clemensoso/tact/issues) with your macOS version,
+mouse transport and exact status.
+
+## Acknowledgments
+
+tact builds on [HapticMaster](https://github.com/weldonfisher/HapticMaster) by
+Chamuka Dilshan. Native protocol work is informed by
 [mx4-haptic](https://github.com/paveleu/mx4-haptic),
 [mx-haptics](https://github.com/dwjordan/mx-haptics) and
 [CommandBloom](https://github.com/bra1nDump/logi-mx-master-gorgeous-action-ring).
-Source history and required copyright notices are retained.
+Source history and required notices remain intact.
 
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) ·
-[Protocol research](docs/RESEARCH.md) · [Validation](docs/VALIDATION.md)
+[MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 tact is an independent community project, not affiliated with Logitech.

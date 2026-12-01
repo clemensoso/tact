@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-mkdir -p "$ROOT/build/module-cache"
+source "$ROOT/scripts/prepare-cache.sh"
 swiftc -module-cache-path "$ROOT/build/module-cache" \
-    "$ROOT/HapticMaster/HIDPPProtocol.swift" "$ROOT/HapticMaster/BridgeRequest.swift" \
+    "$ROOT/Sources/HIDPPProtocol.swift" "$ROOT/Sources/HapticPattern.swift" "$ROOT/Sources/BridgeRequest.swift" \
     "$ROOT/Tests/main.swift" -o "$ROOT/build/protocol-tests"
 "$ROOT/build/protocol-tests"
-for folder in extension extension_firefox HapticMaster_FirefoxExtension; do
-    for file in "$ROOT/$folder/"*.js; do node --check "$file"; done
-done
+for file in "$ROOT/Browser/Shared/"*.js; do node --check "$file"; done
+node "$ROOT/Tests/browser.test.cjs"
+python3 "$ROOT/scripts/package-extensions.py"

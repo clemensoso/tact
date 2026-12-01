@@ -48,7 +48,7 @@ installed as part of this review.
   community context, not independently guaranteed vendor specifications.
   No Solaar GPL implementation was copied.
 
-The resulting transport matches only the directly connected Bluetooth MX4,
+The tact transport matches only the directly connected Bluetooth MX4,
 resolves the feature index, sends padded 20-byte reports, matches replies by
 address/function/client ID, ignores unrelated traffic and bounds timeouts.
 A fresh session is opened per pattern, so a later event can recover after a
@@ -62,3 +62,11 @@ licenses at the pinned revisions. Their full notices are retained in
 `THIRD_PARTY_NOTICES.md` and shipped in the app bundle, alongside the upstream
 LICENSE. No Logitech SDK or proprietary binary is bundled. This is a source
 license/provenance check; it is not legal advice or a trademark clearance.
+
+## Pattern revision
+
+The later physical report that every pattern felt like Triple Tap motivated
+replacing composite KNOCK 12 with SHARP_COLLISION 2. The pinned mx4-haptic
+waveform enum supplies the ID; the user must verify its perceived single tap.
+Pulse counts and deadlines are now defined in Sources/HapticPattern.swift and
+used for both UI marks and playback. Unsupported novelty patterns were removed.

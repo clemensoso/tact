@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>tact</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <div class="companion">
+    <header>
+      <div class="brand">
+        <img src="icon.png" alt="Logo" class="logo">
+        <div>
+          <h1>tact</h1>
+          <div class="status-indicator">
+            <span class="dot"></span> <span id="connectionStatus">Connecting...</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-controls">
+        <label class="switch">
+          <input type="checkbox" id="enableExtension" aria-label="Enable tact browser haptics">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </header>
+
+    <!-- Hover Card -->
+    <div class="card">
+      <div class="card-header">
+        On hover
+      </div>
+      <div class="control-group">
+        <div class="pattern-row">
+          <select id="hoverPattern" aria-label="Hover pattern">
+            <option value="none">Disabled</option>
+            <option value="single">Single</option>
+            <option value="double">Double</option>
+            
+            <option value="heartbeat">Heartbeat</option>
+            <option value="triple">Triple</option>
+          </select>
+          <button id="testHover" class="test-btn">Try</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Click Card -->
+    <div class="card">
+      <div class="card-header">
+        On click
+      </div>
+      <div class="control-group">
+        <div class="pattern-row">
+          <select id="clickPattern" aria-label="Click pattern">
+            <option value="none">Disabled</option>
+            <option value="single">Single</option>
+            <option value="double">Double</option>
+            
+            <option value="heartbeat">Heartbeat</option>
+            <option value="triple">Triple</option>
+          </select>
+          <button id="testClick" class="test-btn">Try</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <span>Small signals. A little closer.</span>
+      <a href="https://github.com/clemensoso/tact" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>
