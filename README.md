@@ -1,78 +1,86 @@
-# Haptic Master ⚡️
+# Haptic Master — native MX Master 4 fork
 
-[![macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](https://www.apple.com/macos/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+macOS notification and browser haptics, now using Swift + IOKit HID++ instead
+of the upstream Hyper-U / Logi Options+ Smart Action shortcut.
 
-**Feel Your Mac.** Immersive Haptic Feedback for Logitech MX Master Users.
+**Status: builds and hardware-free tests pass; this native implementation has
+not yet been physically validated.** The user has already felt KNOCK with
+`mx4-haptic 0.1.2` on Python 3.13. That validates the reference path on their
+mouse, not this Swift transport.
 
-> 🌐 **Website:** [hapticmaster.vercel.app](https://hapticmaster.vercel.app/)
+## Requirements and installation
 
-> 🌐 **Contact:** [chamuka.is-a.dev](https://chamuka.is-a.dev)
+- macOS 14+, MX Master 4 connected directly over Bluetooth (VID `046D`, PID
+  `B042`). Bolt receiver and USB transports are not implemented. MX Master
+  3/3S do not have this actuator and are not supported.
+- Build with Xcode / Command Line Tools: `./scripts/build.sh`.
+- Quit any older Haptic Master instance first: only one bridge can use port 3000.
+- Move `build/Haptic Master.app` to Applications, then launch it. This is a
+  local ad-hoc signed build, not a Developer ID signed/notarized release.
+- In System Settings → Privacy & Security, enable **Input Monitoring** for
+  Haptic Master for raw HID access. Enable **Accessibility** for notification
+  detection. Quit/reopen the app after granting permissions. Rebuilds can
+  invalidate an ad-hoc build's saved permissions.
+- Press **Test KNOCK** in the app. A successful response means a matching
+  device ACK, not proof that the vibration was felt. Haptic intensity/enabled
+  state remain controlled by the existing mouse settings / Options+.
 
+No Python, hidapi, Smart Action or keyboard shortcut is required at runtime.
+Logi Options+ may remain running. This app opens the HID interface without
+exclusive ownership and never writes intensity, button mappings, diversion,
+or wheel settings. Actual simultaneous behavior still needs hardware testing;
+a small software-ID field is not a guaranteed process-ownership mechanism.
 
-Haptic Master connects your macOS system events (notifications) and web browser interactions directly to your Logitech MX Master mouse's haptic motor. Experience a new layer of immersion with the "Liquid Glass" UI.
+## Browser setup
 
-## ✨ Features
+- Chrome / Edge / Brave: enable Developer Mode at `chrome://extensions`,
+  choose **Load unpacked**, select this checkout's `extension/` folder.
+- Firefox: `about:debugging` → This Firefox → Load Temporary Add-on → select
+  `extension_firefox/manifest.json`. Temporary loading expires at restart;
+  a signed Firefox add-on has not been produced.
+- Use the extension popup to enable clicks/hover and choose a pattern. Enable
+  Web Browser in the app. Extensions request access to web pages to detect
+  these interactions; URLs/content are not sent to the app.
 
-*   **System Haptics**: Feel a heartbeat or pulse when you receive a macOS notification.
-*   **Web Immersion**: Tactile feedback for clicks and hover effects in your browser.
-*   **Liquid Glass UI**: A modern, native macOS interface with frosted glass aesthetics.
-*   **Custom Patterns**: Choose from Pulse, Double, Triple, Heartbeat, and more.
-*   **Privacy First**: Runs 100% locally. No data leaves your Mac.
-*   **Open Source**: Fully transparent code.
+The bridge binds IPv4 `127.0.0.1:3000` only. The supplied extensions use that
+address. It accepts a bounded JSON POST to `/haptic`, validates Host, rejects
+ordinary web origins and unknown patterns, and expires idle connections.
+It is not a paired/authenticated API: other local processes can call it.
+`202 Accepted` means a valid bridge request; busy/cooldown signals may be
+coalesced and it does not mean hardware playback succeeded. The app displays
+hardware errors separately. Disable other haptic plugins to avoid duplicate
+feedback while testing, while keeping Options+ itself available.
 
-## 🛠 Requirements
+## Notifications and patterns
 
-*   **macOS 14.0+** (Sonoma or later).
-*   **Logitech MX Master 3 / 3S / 4** (Supported Mouse).
-*   **Logi Options+** app installed.
+Notification detection observes Notification Center's Accessibility window
+creation events, as upstream does. It retries permission/Notification Center
+restarts and debounces events. It is **not** an Apple-supported API for reading
+all apps' notifications: OS versions, Focus mode, banner settings and opening
+Notification Center can affect delivery or cause false positives.
 
-## 🚀 Installation
+Every pulse uses the firmware waveform **KNOCK (12)**. Upstream named patterns
+are sequences of KNOCK, not claims about other firmware waveform names. Events
+arriving during a pattern are dropped; no unbounded vibration backlog is kept.
+Rapid sequences are best effort and stop on the first HID++ error, including
+an actuator-busy response. Exact timing/feel needs physical validation.
 
-### 1. The Mac App
-1.  Download the latest release.
-2.  Move `Haptic Master.app` to your **Applications** folder.
-3.  **Right-Click** the app and select **Open**. (You must do this to bypass the "Unidentified Developer" warning).
-4.  Click **Open** again.
-5.  Go to **System Settings > Privacy & Security > Accessibility** and allow "Haptic Master".
+## Development and verification
 
-### 2. Browser Extensions
-
-#### Chrome / Edge / Brave
-1.  Go to `chrome://extensions`.
-2.  Enable **Developer Mode** (Top Right).
-3.  Click **Load Unpacked**.
-4.  Select the `extension` folder from this repository.
-
-#### Firefox
-1.  Go to `about:addons`.
-2.  Click the Gear Icon ⚙️ -> **Install Add-on From File...** (If you have the signed .xpi).
-3.  *Or for Devs*: Go to `about:debugging`, click **Load Temporary Add-on**, and select the `manifest.json` inside the `extension_firefox` folder.
-
-### 3. Logi Options+ Setup (Critical)
-To make the mouse actually vibrate, you **must** map the trigger:
-
-1.  Open **Logi Options+**.
-2.  Go to **Smart Actions** -> **Create Smart Action**.
-3.  **Trigger**: Shortcut `Cmd + Shift + Ctrl + Opt + U` (Hyper-U).
-4.  **Action**: **Haptic Feedback** (Select Max Intensity).
-
-## 💻 Development
-
-This project uses a simple Swift script architecture.
-To build the app locally:
-
-```bash
-cd HapticMaster
-./build_with_icon.sh
+```sh
+./scripts/test.sh          # protocol, simulated transport and HTTP parser; JS syntax
+./scripts/test-bridge.sh   # live loopback HTTP, fake actuator; no mouse access
+./scripts/build.sh         # host architecture
+ARCH=x86_64 ./scripts/build.sh  # Intel cross-build (same output path)
 ```
 
-This will compile the Swift sources and generate `Haptic Master.app` with the custom icon.
+The build script stops on compilation/signing failure and verifies its ad-hoc
+signature. It does not install, launch, or modify system settings. The legacy
+`HapticMaster/build_with_icon.sh` delegates to this build script.
 
-## 🤝 Contributing
+- [Alternative apps and protocol review](docs/RESEARCH.md)
+- [Validation results and physical acceptance checklist](docs/VALIDATION.md)
+- [Pinned references and MIT notices](THIRD_PARTY_NOTICES.md)
 
-Pull requests are welcome! Please open an issue first to discuss what you would like to change.
-
-## 📄 License
-
-[MIT](LICENSE) © 2026 Chamuka Dilshan.
+Original app and browser extensions: Copyright (c) 2026 Chamuka Dilshan, MIT.
+Source references and their notices are retained; see [LICENSE](LICENSE).

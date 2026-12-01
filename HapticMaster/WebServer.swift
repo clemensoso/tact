@@ -2,106 +2,75 @@ import Foundation
 import Network
 import Combine
 
-class WebServer: ObservableObject {
+final class WebServer: ObservableObject {
     static let shared = WebServer()
     private var listener: NWListener?
-    private let port: NWEndpoint.Port = 3000
-    
-    // UI State
-    @Published var status: String = "Initializing..."
-    @Published var isConnected: Bool = false
-    @Published var lastSignalTime: Date? = nil
-    
-    // Helper for UI formatting
-    var statusColor: String { isConnected ? "green" : "red" }
-    
+    private let port: NWEndpoint.Port
+    var boundPort: UInt16? { listener?.port?.rawValue }
+    init(port: NWEndpoint.Port = 3000) { self.port = port }
+    private let queue = DispatchQueue(label: "HapticMaster.Bridge")
+    private var connections: [UUID: NWConnection] = [:]
+    @Published var status = "Initializing..."
+    @Published var isConnected = false
+    @Published var lastSignalTime: Date?
+
     func start() {
         do {
             let parameters = NWParameters.tcp
-            listener = try NWListener(using: parameters, on: port)
-            
-            listener?.stateUpdateHandler = { state in
+            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
+            let server = try NWListener(using: parameters)
+            listener = server
+            server.stateUpdateHandler = { state in
                 DispatchQueue.main.async {
                     switch state {
-                    case .ready:
-                        self.status = "Listening on Port \(self.port)"
-                        self.isConnected = true
-                        print("Server ready on port \(self.port)")
+                    case .ready: self.status = "Browser bridge: localhost:\(self.boundPort ?? 3000)"; self.isConnected = true
                     case .failed(let error):
-                        self.status = "Failed: \(error.localizedDescription)"
+                        self.status = "Browser bridge unavailable: \(error.localizedDescription). Check whether port 3000 is already in use."
                         self.isConnected = false
-                        print("Server failed: \(error)")
-                    case .waiting(let error):
-                         self.status = "Waiting: \(error.localizedDescription)"
-                         self.isConnected = false
-                    default:
-                        self.isConnected = false
+                    default: self.isConnected = false
                     }
                 }
             }
-            
-            listener?.newConnectionHandler = { connection in
-                connection.start(queue: .global())
-                self.handleConnection(connection)
+            server.newConnectionHandler = { connection in
+                guard self.connections.count < 16 else { connection.cancel(); return }
+                let id = UUID()
+                self.connections[id] = connection
+                connection.start(queue: self.queue)
+                self.queue.asyncAfter(deadline: .now() + 3) { self.finish(id) }
+                self.receive(connection, id: id, accumulated: Data())
             }
-            
-            listener?.start(queue: .global())
-        } catch {
-            print("Failed to create listener: \(error)")
-            DispatchQueue.main.async {
-                self.status = "Error starting server"
-                self.isConnected = false
-            }
-        }
+            server.start(queue: queue)
+        } catch { status = error.localizedDescription }
     }
-    
     func stop() {
         listener?.cancel()
-        DispatchQueue.main.async {
-            self.status = "Stopped"
-            self.isConnected = false
+        queue.async {
+            for connection in self.connections.values { connection.cancel() }
+            self.connections.removeAll()
         }
     }
-    
-    private func handleConnection(_ connection: NWConnection) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
-            if let data = data, let message = String(data: data, encoding: .utf8) {
-                // Update Last Signal on Main Thread
-                DispatchQueue.main.async {
-                    self.lastSignalTime = Date()
+    private func finish(_ id: UUID) { connections.removeValue(forKey: id)?.cancel() }
+    private func receive(_ connection: NWConnection, id: UUID, accumulated: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 8193) { data, _, complete, error in
+            guard self.connections[id] != nil else { return }
+            var bytes = accumulated
+            if let data { bytes.append(data) }
+            switch BridgeRequest.parse(bytes, port: self.boundPort ?? 3000) {
+            case .incomplete:
+                if complete || error != nil { self.finish(id) }
+                else { self.receive(connection, id: id, accumulated: bytes) }
+            case .reply(let code, let message, let pattern):
+                var code = code
+                var message = message
+                if let pattern {
+                    if UserDefaults.standard.bool(forKey: "allowWebHaptics") {
+                        HapticEngine.shared.playPattern(pattern)
+                        DispatchQueue.main.async { self.lastSignalTime = Date() }
+                    } else { code = 403; message = "Web haptics disabled" }
                 }
-                
-                if let bodyRange = message.range(of: "\r\n\r\n") {
-                    let bodyString = String(message[bodyRange.upperBound...])
-                    self.processJson(bodyString)
-                }
-                
-                let response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"
-                connection.send(content: response.data(using: .utf8), completion: .contentProcessed({ _ in
-                    connection.cancel()
-                }))
+                let response = "HTTP/1.1 \(code) \(message)\r\nContent-Type: text/plain\r\nContent-Length: \(message.utf8.count)\r\nConnection: close\r\n\r\n\(message)"
+                connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in self.finish(id) })
             }
-        }
-    }
-    
-    private func processJson(_ jsonString: String) {
-        if UserDefaults.standard.bool(forKey: "allowWebHaptics") == false {
-            print("Web ignored (User Disabled)")
-            return
-        }
-        
-        guard let data = jsonString.data(using: .utf8) else { return }
-        
-        do {
-            if let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] {
-                if let pattern = json["pattern"] as? String {
-                    HapticEngine.shared.playPattern(pattern)
-                } else {
-                    HapticEngine.shared.playPattern("single")
-                }
-            }
-        } catch {
-            print("JSON Error: \(error)")
         }
     }
 }

@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     // --- State Objects ---
     @ObservedObject var webServer = WebServer.shared
+    @ObservedObject var haptics = HapticEngine.shared
+    @ObservedObject var notifications = NotificationWatcher.shared
     
     // --- Settings Storage ---
     @AppStorage("systemNotificationsEnabled") private var systemNotificationsEnabled: Bool = true
@@ -46,6 +48,14 @@ struct ContentView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         
+                        GlassCard {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("MX Master 4 · Native HID++").font(.headline)
+                                Text(haptics.status).font(.caption).textSelection(.enabled)
+                                Button("Test KNOCK") { haptics.playPattern("single") }
+                                Text(notifications.status).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                         // SECTION 1: System Notifications
                         GlassCard {
                             VStack(alignment: .leading, spacing: 12) {
@@ -153,7 +163,7 @@ struct ContentView: View {
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     
-                                    Link(destination: URL(string: "https://drive.google.com/drive/folders/1juzgRI2uHdNW6ohkhDUIfd6TKoH-uaGa?usp=sharing")!) {
+                                    Link(destination: URL(string: "https://github.com/clemensoso/HapticMaster/tree/main/extension")!) {
                                         HStack {
                                             Text("Download Extension")
                                                 .fontWeight(.semibold)
@@ -205,7 +215,7 @@ struct ContentView: View {
                 .padding(.bottom, 15)
             }
         }
-        .frame(width: 340, height: 480)
+        .frame(width: 380, height: 620)
     }
 }
 

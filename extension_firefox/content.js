@@ -57,6 +57,7 @@ function triggerHaptic(source, pattern) {
 // Hover Event Listener
 document.addEventListener('mouseover', (event) => {
     const target = event.target;
+    if (!(target instanceof Element)) return;
 
     if (target.closest('a') || target.closest('button') || target.closest('[role="button"]')) {
         triggerHaptic("HOVER", settings.hoverPattern);
@@ -66,6 +67,7 @@ document.addEventListener('mouseover', (event) => {
 // Click Event Listener
 document.addEventListener('click', (event) => {
     const target = event.target;
+    if (!(target instanceof Element)) return;
 
     // Ignore Inputs and Textareas
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {

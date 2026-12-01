@@ -4,7 +4,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "TRIGGER_HAPTIC") {
         // console.log("Forwarding haptic trigger", message);
 
-        fetch('http://localhost:3000/haptic', {
+        fetch('http://127.0.0.1:3000/haptic', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

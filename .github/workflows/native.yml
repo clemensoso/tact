@@ -1,0 +1,13 @@
+name: Native HID++ checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/test.sh
+      - run: ./scripts/test-bridge.sh
+      - run: ./scripts/build.sh
+      - run: ARCH=x86_64 ./scripts/build.sh

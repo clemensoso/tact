@@ -1,49 +1,54 @@
 import Cocoa
 import ApplicationServices
+import Combine
 
-class NotificationWatcher {
+final class NotificationWatcher: ObservableObject {
     static let shared = NotificationWatcher()
+    @Published private(set) var status = "Checking Accessibility permission..."
     private var observer: AXObserver?
-    
+    private var observedPID: pid_t?
+    private var timer: Timer?
+    private var lastEvent: TimeInterval = 0
+
+    // Main run loop owns observer, timer, and callbacks. Retry after permission
+    // changes or Notification Center restart instead of silently giving up.
     func start() {
-        DispatchQueue.global().async {
-            self.setupObserver()
-        }
+        refresh()
+        timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.refresh() }
     }
-    
-    private func setupObserver() {
-        let workspace = NSWorkspace.shared
-        guard let app = workspace.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.notificationcenterui" }) else {
-            print("Notification Center not running")
-            return
+    private func refresh() {
+        guard AXIsProcessTrusted() else {
+            detach(); status = "Enable Accessibility for notification detection"; return
         }
-        
-        let pid = app.processIdentifier
-        var observer: AXObserver?
-        
-        let result = AXObserverCreate(pid, { (observer, element, notification, refcon) in
-            // Check Master Toggle
-            if UserDefaults.standard.bool(forKey: "systemNotificationsEnabled") == false {
-                return
-            }
-            
-            print("Notification Detected!")
-            let pattern = UserDefaults.standard.string(forKey: "notificationPattern") ?? "pulse"
-            if pattern != "none" {
-                HapticEngine.shared.playPattern(pattern)
-            }
-        }, &observer)
-        
-        guard result == .success, let axObserver = observer else { return }
-        self.observer = axObserver
-        
-        let notificationStr = kAXWindowCreatedNotification as CFString
-        let axElement = AXUIElementCreateApplication(pid)
-        
-        AXObserverAddNotification(axObserver, axElement, notificationStr, nil)
-        CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(axObserver), .defaultMode)
-        
-        print("Listening for Notifications on PID \(pid)...")
-        CFRunLoopRun()
+        guard let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.notificationcenterui" }) else {
+            detach(); status = "Waiting for Notification Center"; return
+        }
+        guard observedPID != app.processIdentifier else { return }
+        detach()
+        var created: AXObserver?
+        let result = AXObserverCreate(app.processIdentifier, { _, _, _, context in
+            guard let context else { return }
+            Unmanaged<NotificationWatcher>.fromOpaque(context).takeUnretainedValue().detected()
+        }, &created)
+        guard result == .success, let created else { status = "Cannot observe Notification Center (\(result.rawValue))"; return }
+        let element = AXUIElementCreateApplication(app.processIdentifier)
+        let added = AXObserverAddNotification(created, element, kAXWindowCreatedNotification as CFString,
+                                              Unmanaged.passUnretained(self).toOpaque())
+        guard added == .success else { status = "Notification observation unavailable (\(added.rawValue))"; return }
+        observer = created
+        observedPID = app.processIdentifier
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .defaultMode)
+        status = "Watching Notification Center windows"
+    }
+    private func detach() {
+        if let observer { CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode) }
+        observer = nil; observedPID = nil
+    }
+    private func detected() {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastEvent >= 1, UserDefaults.standard.bool(forKey: "systemNotificationsEnabled") else { return }
+        lastEvent = now
+        let pattern = UserDefaults.standard.string(forKey: "notificationPattern") ?? "pulse"
+        HapticEngine.shared.playPattern(pattern)
     }
 }

@@ -1,75 +1,45 @@
 import Foundation
+import Combine
 
-class HapticEngine {
+final class HapticEngine: ObservableObject {
     static let shared = HapticEngine()
-    
-    // AppleScript command to trigger the shortcut
-    // New: Cmd+Ctrl+Opt+Shift+U (to avoid Finder 'Utilities' conflict)
-    private let triggerScript = """
-    tell application "System Events"
-        key code 32 using {command down, shift down, control down, option down}
-    end tell
-    """
-    
+    @Published private(set) var status = "Native HID++ ready; hardware not yet tested"
+    private let worker = DispatchQueue(label: "HapticMaster.HIDPP")
+    private let lock = NSLock()
+    private var busy = false
+    private var nextAllowed: TimeInterval = 0
+
     func playPattern(_ pattern: String) {
-        print("Playing pattern: \(pattern)")
-        
-        Task {
-            switch pattern {
-            case "double":
-                trigger(); try? await Task.sleep(nanoseconds: 150 * 1_000_000); trigger()
-            case "pulse":
-                trigger(); try? await Task.sleep(nanoseconds: 75 * 1_000_000); trigger(); try? await Task.sleep(nanoseconds: 75 * 1_000_000); trigger()
-            case "heartbeat":
-                trigger(); try? await Task.sleep(nanoseconds: 120 * 1_000_000); trigger()
-            case "triple":
-                // Slower, longer triple (250ms gaps)
-                trigger(); try? await Task.sleep(nanoseconds: 250 * 1_000_000); trigger(); try? await Task.sleep(nanoseconds: 250 * 1_000_000); trigger()
-            case "gallop":
-                trigger(); try? await Task.sleep(nanoseconds: 80 * 1_000_000); trigger(); try? await Task.sleep(nanoseconds: 200 * 1_000_000); trigger()
-            case "single":
-                trigger()
-            
-            // --- NEW PATTERNS ---
-            case "long": // Simulates a buzz by rapid firing
-                for _ in 0..<15 {
-                    trigger()
-                    try? await Task.sleep(nanoseconds: 30 * 1_000_000)
+        guard let gaps = HapticPatterns.gaps[pattern] else { return }
+        lock.lock()
+        let now = ProcessInfo.processInfo.systemUptime
+        guard !busy, now >= nextAllowed else { lock.unlock(); return }
+        busy = true
+        lock.unlock()
+        worker.async {
+            defer {
+                self.lock.lock()
+                self.busy = false
+                self.nextAllowed = ProcessInfo.processInfo.systemUptime + 0.08
+                self.lock.unlock()
+            }
+            do {
+                // A fresh session per pattern handles disconnect/reconnect and
+                // keeps callback memory and run-loop teardown on the same thread.
+                let device = try HIDPPDevice()
+                let haptics = try MX4Haptics(transport: device)
+                try haptics.playKnock()
+                for gap in gaps {
+                    Thread.sleep(forTimeInterval: gap)
+                    try haptics.playKnock()
                 }
-            case "sos": // ... --- ...
-                for _ in 0..<3 { trigger(); try? await Task.sleep(nanoseconds: 100 * 1_000_000) } // S
-                try? await Task.sleep(nanoseconds: 200 * 1_000_000)
-                for _ in 0..<3 { trigger(); try? await Task.sleep(nanoseconds: 300 * 1_000_000) } // O
-                try? await Task.sleep(nanoseconds: 200 * 1_000_000)
-                for _ in 0..<3 { trigger(); try? await Task.sleep(nanoseconds: 100 * 1_000_000) } // S
-            case "engine_start": // Revving up
-                trigger(); try? await Task.sleep(nanoseconds: 200 * 1_000_000)
-                trigger(); try? await Task.sleep(nanoseconds: 150 * 1_000_000)
-                trigger(); try? await Task.sleep(nanoseconds: 100 * 1_000_000)
-                trigger(); try? await Task.sleep(nanoseconds: 80 * 1_000_000)
-                trigger(); try? await Task.sleep(nanoseconds: 60 * 1_000_000)
-                trigger(); try? await Task.sleep(nanoseconds: 50 * 1_000_000)
-                trigger()
-            case "blaster": // Fast burst
-                for _ in 0..<6 {
-                    trigger()
-                    try? await Task.sleep(nanoseconds: 40 * 1_000_000)
-                }
-            
-            default:
-                trigger()
+                self.update("Mouse acknowledged KNOCK (12)")
+            } catch {
+                self.update(error.localizedDescription)
             }
         }
     }
-    
-    private func trigger() {
-        // Execute AppleScript
-        var error: NSDictionary?
-        if let scriptObject = NSAppleScript(source: triggerScript) {
-            scriptObject.executeAndReturnError(&error)
-            if let error = error {
-                print("AppleScript Error: \(error)")
-            }
-        }
+    private func update(_ value: String) {
+        DispatchQueue.main.async { self.status = value }
     }
 }

@@ -15,6 +15,9 @@ struct HapticMasterApp: App {
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        UserDefaults.standard.register(defaults: [
+            "systemNotificationsEnabled": true, "allowWebHaptics": true, "notificationPattern": "pulse"
+        ])
         WebServer.shared.start()
         NotificationWatcher.shared.start()
     }
