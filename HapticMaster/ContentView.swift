@@ -1,244 +1,179 @@
 import SwiftUI
+import ApplicationServices
+import IOKit.hid
 
-struct ContentView: View {
-    // --- State Objects ---
-    @ObservedObject var webServer = WebServer.shared
-    @ObservedObject var haptics = HapticEngine.shared
-    @ObservedObject var notifications = NotificationWatcher.shared
-    
-    // --- Settings Storage ---
-    @AppStorage("systemNotificationsEnabled") private var systemNotificationsEnabled: Bool = true
-    @AppStorage("notificationPattern") private var notificationPattern: String = "pulse"
-    @AppStorage("allowWebHaptics") private var allowWebHaptics: Bool = true
-    
-    // --- Data ---
-    let patterns: [String: String] = [
-        "single": "Single",
-        "double": "Double",
-        "pulse": "Pulse",
-        "heartbeat": "Heartbeat",
-        "triple": "Triple"
-    ]
-    
-    var sortedKeys: [String] { patterns.keys.sorted() }
-    
+private enum TactStyle {
+    static let canvas = Color(red: 0.065, green: 0.075, blue: 0.071)
+    static let panel = Color(red: 0.105, green: 0.118, blue: 0.110)
+    static let ink = Color(red: 0.95, green: 0.94, blue: 0.90)
+    static let muted = Color(red: 0.62, green: 0.66, blue: 0.63)
+    static let orange = Color(red: 1.0, green: 0.55, blue: 0.32)
+    static let line = Color.white.opacity(0.10)
+}
+
+struct TactMark: View {
     var body: some View {
-        ZStack {
-            // LAYER 1: Modern Solid/Subtle Background
-            // Using a very subtle off-white/gray for a clean look, or just standard window vibrancy
-            Color(nsColor: .windowBackgroundColor)
-                .ignoresSafeArea()
-            
-            // LAYER 2: Content
-            VStack(spacing: 0) {
-                // Header
-                HStack {
-                    Image(systemName: "magicmouse.fill")
-                        .font(.title2)
-                        .foregroundStyle(.primary)
-                    
-                    Text("Haptic Master")
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(.primary)
-                    
-                    Spacer()
-                }
-                .padding()
-                
-                ScrollView {
-                    VStack(spacing: 16) {
-                        
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("MX Master 4 · Native HID++").font(.headline)
-                                Text(haptics.status).font(.caption).textSelection(.enabled)
-                                Button("Test KNOCK") { haptics.playPattern("single") }
-                                Text(notifications.status).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        // SECTION 1: System Notifications
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack {
-                                    Image(systemName: "bell.badge.fill")
-                                        .foregroundStyle(.orange)
-                                        .font(.title3)
-                                    
-                                    Text("System Notifications")
-                                        .font(.headline)
-                                        .foregroundStyle(.primary)
-                                    
-                                    Spacer()
-                                    
-                                    Toggle("", isOn: $systemNotificationsEnabled)
-                                        .toggleStyle(.switch)
-                                        .tint(.blue)
-                                }
-                                
-                                if systemNotificationsEnabled {
-                                    Divider().opacity(0.5)
-                                    
-                                    HStack {
-                                        Text("Vibration Type")
-                                            .font(.subheadline)
-                                            .foregroundStyle(.secondary)
-                                        
-                                        Spacer()
-                                        
-                                        Menu {
-                                            ForEach(sortedKeys, id: \.self) { key in
-                                                Button(action: {
-                                                    notificationPattern = key
-                                                    // Play immediately for preview
-                                                    HapticEngine.shared.playPattern(key)
-                                                }) {
-                                                    if notificationPattern == key {
-                                                        Label(patterns[key] ?? key, systemImage: "checkmark")
-                                                    } else {
-                                                        Text(patterns[key] ?? key)
-                                                    }
-                                                }
-                                            }
-                                        } label: {
-                                            HStack {
-                                                Text(patterns[notificationPattern] ?? notificationPattern)
-                                                Image(systemName: "chevron.up.chevron.down")
-                                                    .font(.caption)
-                                            }
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 4)
-                                            .background(.ultraThinMaterial)
-                                            .cornerRadius(6)
-                                        }
-                                        .menuStyle(.borderlessButton)
-                                        .frame(width: 120)
-                                    }
-                                }
-                            }
-                        }
-                        
-                        // SECTION 2: Web Browser
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack {
-                                    Image(systemName: "globe")
-                                        .foregroundStyle(.blue)
-                                        .font(.title3)
-                                    
-                                    Text("Web Browser")
-                                        .font(.headline)
-                                        .foregroundStyle(.primary)
-                                    
-                                    Spacer()
-                                    
-                                    Toggle("", isOn: $allowWebHaptics)
-                                        .toggleStyle(.switch)
-                                        .tint(.blue)
-                                }
-                                
-                                // Status Indicator
-                                HStack(spacing: 6) {
-                                    Circle()
-                                        .fill(webServer.isConnected ? Color.green : Color.red)
-                                        .frame(width: 8, height: 8)
-                                    
-                                    Text(webServer.status)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                    
-                                    Spacer()
-                                    
-                                    if let last = webServer.lastSignalTime {
-                                        Text("Signal: \(last.formatted(date: .omitted, time: .standard))")
-                                            .font(.caption2)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                .padding(.top, 4)
-                                
-                                if allowWebHaptics {
-                                    Divider().opacity(0.5)
-                                    
-                                    Text("Customize patterns in your browser extension.")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    
-                                    Link(destination: URL(string: "https://github.com/clemensoso/HapticMaster/tree/main/extension")!) {
-                                        HStack {
-                                            Text("Download Extension")
-                                                .fontWeight(.semibold)
-                                            Image(systemName: "arrow.down.circle")
-                                        }
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 8)
-                                        .background(Color.blue)
-                                        .foregroundColor(.white)
-                                        .cornerRadius(10)
-                                        .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 20)
-                }
-                
-                // Footer
-                GlassCard(padding: 10) {
-                    HStack {
-                        Link("Connect", destination: URL(string: "https://chamuka.is-a.dev")!)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        
-                        Text("•").foregroundStyle(.secondary.opacity(0.5))
-                        
-                        Link("Buy me a coffee", destination: URL(string: "https://buymeacoffee.com/chamuka")!)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        
-                        Spacer()
-                        
-                        Button(action: { NSApplication.shared.terminate(nil) }) {
-                            Image(systemName: "power")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .padding(6)
-                                .background(Circle().fill(.ultraThinMaterial))
-                                .shadow(radius: 1)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 15)
+        HStack(spacing: 4) {
+            ForEach(Array([14.0, 27.0, 40.0, 27.0, 14.0].enumerated()), id: \.offset) { _, height in
+                Capsule().fill(TactStyle.orange).frame(width: 5, height: height)
             }
         }
-        .frame(width: 380, height: 620)
+        .accessibilityHidden(true)
     }
 }
 
-// Reusable Glass Card Component
-struct GlassCard<Content: View>: View {
-    var padding: CGFloat = 16
-    var content: () -> Content
-    
-    init(padding: CGFloat = 16, @ViewBuilder content: @escaping () -> Content) {
-        self.padding = padding
-        self.content = content
-    }
-    
+struct ContentView: View {
+    @ObservedObject private var web = WebServer.shared
+    @ObservedObject private var haptics = HapticEngine.shared
+    @ObservedObject private var notifications = NotificationWatcher.shared
+    @ObservedObject private var push = PushTest.shared
+    @AppStorage("systemNotificationsEnabled") private var notificationsEnabled = true
+    @AppStorage("notificationPattern") private var notificationPattern = "pulse"
+    @AppStorage("allowWebHaptics") private var webEnabled = true
+    @StateObject private var viewState = TactViewState()
+    private let patterns = [("single", "Single tap"), ("double", "Double tap"), ("pulse", "Pulse"),
+                            ("heartbeat", "Heartbeat"), ("triple", "Triple tap")]
+
     var body: some View {
-        content()
-            .padding(padding)
-            .background(.ultraThinMaterial)
-            .cornerRadius(16)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(.white.opacity(0.2), lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.05), radius: 10, x: 0, y: 5)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                TactMark().frame(width: 46, height: 44)
+                Text("tact").font(.system(size: 35, weight: .semibold, design: .rounded)).tracking(-1.5)
+                Spacer()
+                Text("MX MASTER 4")
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1)
+                    .foregroundStyle(TactStyle.muted)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .overlay(Capsule().stroke(TactStyle.line))
+            }
+            .padding(.bottom, 25)
+
+            Text("Feel what matters.")
+                .font(.system(size: 32, weight: .medium)).tracking(-1)
+            Text("Small signals. A little closer.")
+                .font(.system(size: 14)).foregroundStyle(TactStyle.muted)
+                .padding(.top, 6).padding(.bottom, 24)
+
+            HStack(spacing: 14) {
+                Image(systemName: "computermouse").font(.system(size: 24)).foregroundStyle(TactStyle.orange)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Start with a tap").font(.system(size: 14, weight: .semibold))
+                    Text(haptics.status).font(.system(size: 11))
+                        .foregroundStyle(TactStyle.muted).fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                Spacer(minLength: 8)
+                Button("Try haptics") { haptics.playPattern("single") }
+                    .buttonStyle(TactButtonStyle(prominent: false))
+            }
+            .padding(18).background(TactStyle.panel, in: RoundedRectangle(cornerRadius: 16))
+            .padding(.bottom, 22)
+
+            sectionTitle("01", title: "Notifications", enabled: $notificationsEnabled)
+            Text("A quiet nudge when something comes in.")
+                .font(.system(size: 13)).foregroundStyle(TactStyle.muted).padding(.top, 8)
+            HStack(spacing: 12) {
+                Text("Pattern").font(.system(size: 12)).foregroundStyle(TactStyle.muted)
+                Picker("Notification pattern", selection: $notificationPattern) {
+                    ForEach(patterns, id: \.0) { key, title in Text(title).tag(key) }
+                }
+                .labelsHidden().frame(width: 144).tint(TactStyle.orange)
+                .onChange(of: notificationPattern) { _, pattern in haptics.playPattern(pattern) }
+                Spacer()
+                Button(action: { push.send() }) {
+                    HStack(spacing: 7) {
+                        if push.isRunning { ProgressView().controlSize(.small).tint(TactStyle.canvas) }
+                        else { Image(systemName: "paperplane.fill") }
+                        Text(push.isRunning ? "Testing…" : "Try Push")
+                    }
+                }
+                .buttonStyle(TactButtonStyle(prominent: true))
+                .disabled(!notificationsEnabled || push.isRunning)
+            }
+            .padding(.top, 17)
+            Text(push.message).font(.system(size: 11)).foregroundStyle(TactStyle.muted)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 11)
+            if push.needsSettings {
+                Text("System Settings → Notifications → tact")
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(TactStyle.orange).padding(.top, 5)
+            }
+
+            Rectangle().fill(TactStyle.line).frame(height: 1).padding(.vertical, 22)
+
+            sectionTitle("02", title: "Browser", enabled: $webEnabled)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Give clicks and links a little texture.")
+                        .font(.system(size: 13)).foregroundStyle(TactStyle.muted)
+                    HStack(spacing: 6) {
+                        Circle().fill(web.isConnected ? TactStyle.orange : TactStyle.muted).frame(width: 5, height: 5)
+                        Text(web.isConnected ? "Local bridge ready" : "Bridge unavailable — see details")
+                            .font(.system(size: 11)).foregroundStyle(TactStyle.muted)
+                    }
+                }
+                Spacer()
+                Link(destination: URL(string: "https://github.com/clemensoso/HapticMaster#browser-companion")!) {
+                    Label("Get extension", systemImage: "arrow.up.right").font(.system(size: 12, weight: .medium))
+                }.tint(TactStyle.ink)
+            }.padding(.top, 8)
+
+            Spacer(minLength: 18)
+            DisclosureGroup("Connection & permissions", isExpanded: $viewState.showDetails) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(notifications.status)
+                    Text(web.status)
+                    Text("Direct Bluetooth · KNOCK 12 · Options+ can stay open")
+                    HStack(spacing: 16) {
+                        Button("Allow Accessibility") {
+                            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+                            _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+                        }
+                        Button("Allow Input Monitoring") { _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent) }
+                    }.buttonStyle(.plain).foregroundStyle(TactStyle.orange).padding(.top, 3)
+                }
+                .font(.system(size: 11)).foregroundStyle(TactStyle.muted)
+                .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
+            }
+            .font(.system(size: 11)).foregroundStyle(TactStyle.muted).tint(TactStyle.muted)
+            .padding(.bottom, 18)
+            HStack {
+                Text("Made to be felt.").font(.system(size: 11)).foregroundStyle(TactStyle.muted)
+                Spacer()
+                Link("GitHub", destination: URL(string: "https://github.com/clemensoso/HapticMaster")!)
+                Button("Quit tact") { NSApplication.shared.terminate(nil) }.buttonStyle(.plain)
+            }.font(.system(size: 11)).foregroundStyle(TactStyle.muted)
+        }
+        .padding(30)
+        .frame(width: 560, height: 750)
+        .background(TactStyle.canvas)
+        .foregroundStyle(TactStyle.ink)
+        .preferredColorScheme(.dark)
+    }
+
+    private func sectionTitle(_ number: String, title: String, enabled: Binding<Bool>) -> some View {
+        HStack(spacing: 10) {
+            Text(number).font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(TactStyle.orange)
+            Text(title).font(.system(size: 18, weight: .semibold)).tracking(-0.3)
+            Spacer()
+            Toggle(title, isOn: enabled).labelsHidden().toggleStyle(.switch).tint(TactStyle.orange).controlSize(.small)
+        }
     }
 }
 
+struct TactButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    let prominent: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: .semibold))
+            .padding(.horizontal, 15).padding(.vertical, 11)
+            .foregroundStyle(prominent ? TactStyle.canvas : TactStyle.ink)
+            .background(prominent ? TactStyle.orange : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(prominent ? .clear : TactStyle.line))
+            .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? 0.7 : 1))
+    }
+}
+
+private final class TactViewState: ObservableObject {
+    @Published var showDetails = false
+}

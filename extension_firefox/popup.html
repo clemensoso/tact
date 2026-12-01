@@ -2,7 +2,7 @@
 <html>
 
 <head>
-  <title>MX4 Haptics</title>
+  <title>tact</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 
@@ -13,7 +13,7 @@
       <div class="brand">
         <img src="icon.png" alt="Logo" class="logo">
         <div>
-          <h1>Haptic Master</h1>
+          <h1>tact</h1>
           <div class="status-indicator">
             <span class="dot"></span> <span id="connectionStatus">Connecting...</span>
           </div>
@@ -21,7 +21,7 @@
       </div>
       <div class="header-controls">
         <label class="switch">
-          <input type="checkbox" id="enableExtension">
+          <input type="checkbox" id="enableExtension" aria-label="Enable tact browser haptics">
           <span class="slider"></span>
         </label>
       </div>
@@ -30,11 +30,11 @@
     <!-- Hover Card -->
     <div class="card glass">
       <div class="card-header">
-        Hover Effect
+        On hover
       </div>
       <div class="control-group">
         <div class="pattern-row">
-          <select id="hoverPattern">
+          <select id="hoverPattern" aria-label="Hover pattern">
             <option value="none">Disabled</option>
             <option value="single">Single</option>
             <option value="double">Double</option>
@@ -50,11 +50,11 @@
     <!-- Click Card -->
     <div class="card glass">
       <div class="card-header">
-        Click Effect
+        On click
       </div>
       <div class="control-group">
         <div class="pattern-row">
-          <select id="clickPattern">
+          <select id="clickPattern" aria-label="Click pattern">
             <option value="none">Disabled</option>
             <option value="single">Single</option>
             <option value="double">Double</option>
@@ -68,9 +68,8 @@
     </div>
 
     <footer>
-      <a href="https://chamuka.is-a.dev" target="_blank">Connect</a>
-      <span class="separator"> </span>
-      <a href="https://buymeacoffee.com/chamuka" target="_blank" class="donate">Buy me a coffee</a>
+      <span>Small signals. A little closer.</span>
+      <a href="https://github.com/clemensoso/HapticMaster" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </footer>
   </div>
 

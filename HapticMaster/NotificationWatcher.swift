@@ -5,6 +5,7 @@ import Combine
 final class NotificationWatcher: ObservableObject {
     static let shared = NotificationWatcher()
     @Published private(set) var status = "Checking Accessibility permission..."
+    @Published private(set) var lastDetection: Date?
     private var observer: AXObserver?
     private var observedPID: pid_t?
     private var timer: Timer?
@@ -48,6 +49,7 @@ final class NotificationWatcher: ObservableObject {
         let now = ProcessInfo.processInfo.systemUptime
         guard now - lastEvent >= 1, UserDefaults.standard.bool(forKey: "systemNotificationsEnabled") else { return }
         lastEvent = now
+        lastDetection = Date()
         let pattern = UserDefaults.standard.string(forKey: "notificationPattern") ?? "pulse"
         HapticEngine.shared.playPattern(pattern)
     }

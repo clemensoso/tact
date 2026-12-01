@@ -8,7 +8,7 @@ final class WebServer: ObservableObject {
     private let port: NWEndpoint.Port
     var boundPort: UInt16? { listener?.port?.rawValue }
     init(port: NWEndpoint.Port = 3000) { self.port = port }
-    private let queue = DispatchQueue(label: "HapticMaster.Bridge")
+    private let queue = DispatchQueue(label: "tact.Bridge")
     private var connections: [UUID: NWConnection] = [:]
     @Published var status = "Initializing..."
     @Published var isConnected = false

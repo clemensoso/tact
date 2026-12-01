@@ -1,4 +1,4 @@
-console.log("MX4 Background Worker Loaded");
+console.log("tact browser bridge ready");
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "TRIGGER_HAPTIC") {

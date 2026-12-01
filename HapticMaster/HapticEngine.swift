@@ -3,8 +3,8 @@ import Combine
 
 final class HapticEngine: ObservableObject {
     static let shared = HapticEngine()
-    @Published private(set) var status = "Native HID++ ready; hardware not yet tested"
-    private let worker = DispatchQueue(label: "HapticMaster.HIDPP")
+    @Published private(set) var status = "Ready for a first tap. Connect your MX Master 4 over Bluetooth."
+    private let worker = DispatchQueue(label: "tact.HIDPP")
     private let lock = NSLock()
     private var busy = false
     private var nextAllowed: TimeInterval = 0
@@ -33,7 +33,7 @@ final class HapticEngine: ObservableObject {
                     Thread.sleep(forTimeInterval: gap)
                     try haptics.playKnock()
                 }
-                self.update("Mouse acknowledged KNOCK (12)")
+                self.update("Your mouse acknowledged the tap.")
             } catch {
                 self.update(error.localizedDescription)
             }

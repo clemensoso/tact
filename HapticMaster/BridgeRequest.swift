@@ -28,6 +28,7 @@ struct BridgeRequest {
            !(origin.hasPrefix("chrome-extension://") || origin.hasPrefix("moz-extension://")) {
             return .reply(403, "Extension origin required", nil)
         }
+        if request[0] == "GET", request[1] == "/health" { return .reply(200, "tact ready", nil) }
         guard request[0] == "POST", request[1] == "/haptic" else { return .reply(404, "Not found", nil) }
         guard headers["transfer-encoding"] == nil,
               headers["content-type"]?.lowercased().hasPrefix("application/json") == true,

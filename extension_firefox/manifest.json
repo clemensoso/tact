@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Haptic Master",
-  "version": "2.0",
-  "description": "Companion extension for Haptic Master App. Experience the web with deeper immersion.",
+  "name": "tact \u2014 browser companion",
+  "version": "2.1.0",
+  "description": "A little texture for clicks and links. The browser companion for tact and MX Master 4.",
   "permissions": [
     "storage"
   ],
@@ -25,7 +25,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "hapticmaster@chamuka.dev",
+      "id": "{d3b7a1b2-bc0c-4da9-8ebc-4cf758906669}",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": [
@@ -44,5 +44,6 @@
         "content.js"
       ]
     }
-  ]
+  ],
+  "author": "clemensoso"
 }

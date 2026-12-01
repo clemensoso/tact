@@ -1,14 +1,14 @@
 import SwiftUI
 
 @main
-struct HapticMasterApp: App {
+struct TactApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
     var body: some Scene {
-        WindowGroup {
+        WindowGroup("tact") {
             ContentView()
         }
-        // .windowStyle(.hiddenTitleBar) // Optional: strict glass look but standard title bar is safer for now
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
     }
 }
@@ -18,6 +18,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.register(defaults: [
             "systemNotificationsEnabled": true, "allowWebHaptics": true, "notificationPattern": "pulse"
         ])
+        Task { @MainActor in PushTest.shared.prepare() }
         WebServer.shared.start()
         NotificationWatcher.shared.start()
     }

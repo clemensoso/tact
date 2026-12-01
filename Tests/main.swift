@@ -65,4 +65,8 @@ try check(code(http("garbage")) == 400, "invalid JSON refused")
 let duplicate = String(data: valid, encoding: .utf8)!.replacingOccurrences(of: "Host:", with: "Content-Length: 1\r\nHost:")
 try check(code(Data(duplicate.utf8)) == 400, "duplicate content length refused")
 try check(code(valid + Data("junk".utf8)) == 400, "extra body refused")
+
+
+try check(code(Data("GET /health HTTP/1.1\r\nHost: 127.0.0.1:3000\r\n\r\n".utf8)) == 200, "health check does not need a haptic POST")
+
 print("Passed \(checks) hardware-free protocol/bridge checks")

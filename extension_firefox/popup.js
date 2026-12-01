@@ -7,20 +7,20 @@ const statusDot = document.querySelector('.dot');
 
 // Check Connection to Native App
 const checkConnection = () => {
-  fetch('http://localhost:3000')
+  fetch('http://127.0.0.1:3000/health')
     .then(res => {
       if (res.ok) {
-        connectionStatus.textContent = "Connected";
-        connectionStatus.style.color = "#4CAF50";
-        statusDot.style.backgroundColor = "#4CAF50";
-        statusDot.style.boxShadow = "0 0 5px #4CAF50";
+        connectionStatus.textContent = "tact is connected";
+        connectionStatus.style.color = "#ff8c52";
+        statusDot.style.backgroundColor = "#ff8c52";
+        statusDot.style.boxShadow = "none";
       } else {
         throw new Error("Server error");
       }
     })
     .catch(err => {
       console.log("Connection failed", err);
-      connectionStatus.textContent = "Disconnected (App Closed?)";
+      connectionStatus.textContent = "Open tact to connect";
       connectionStatus.style.color = "#FF5252";
       statusDot.style.backgroundColor = "#FF5252";
       statusDot.style.boxShadow = "0 0 5px #FF5252";

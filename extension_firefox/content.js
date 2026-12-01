@@ -43,7 +43,7 @@ function triggerHaptic(source, pattern) {
     lastTriggerTime = now;
     // Always use Channel 1 for this simplified version
     const channel = 1;
-    console.log(`[MX4] Triggering Channel ${channel} (${pattern}) from ${source}`);
+    console.log(`[tact] Triggering Channel ${channel} (${pattern}) from ${source}`);
 
     // Send message to background script
     chrome.runtime.sendMessage({
@@ -77,4 +77,4 @@ document.addEventListener('click', (event) => {
     triggerHaptic("CLICK", settings.clickPattern);
 });
 
-console.log("[MX4] Content script loaded (Multi-Channel Version).");
+console.log("[tact] Content script loaded (Multi-Channel Version).");
